@@ -1,26 +1,50 @@
+<div align="center">
+
 # Visual Search + Stylist
 
-Ứng dụng Flutter và FastAPI để tìm sản phẩm từ ảnh, thử trang phục bằng AI và tư vấn phong cách cá nhân.
+**Find the thing you saw. Try it on. Make it yours.**
 
-## Tính năng
+An open-source shopping companion that turns a photo into similar product links, gives outfit ideas, and lets you preview a look with AI.
 
-- Phát hiện và cắt vật thể bằng YOLO-World.
-- Tìm sản phẩm tương tự qua SerpApi Google Lens, hiển thị ảnh, tên, giá và liên kết theo sàn.
-- Tạo ảnh thử đồ từ ảnh người và ảnh trang phục bằng Cloudflare Workers AI / FLUX.2 Klein 4B.
-- Tư vấn phối đồ theo ảnh, chiều cao, cân nặng, dịp mặc và phong cách yêu thích bằng Llama 4 Scout Vision.
-- Tra Can Chi, mệnh nạp âm và gợi ý màu theo ngày sinh. Ngày sinh dương lịch được đối chiếu mốc Tết theo UTC+7. Phần này là tham khảo theo quan niệm truyền thống.
-- Giao diện web dùng trên điện thoại và ứng dụng Flutter cho Android/iOS.
+[Features](#what-you-can-do) · [Quick start](#quick-start) · [Privacy](#privacy--costs) · [Contribute](CONTRIBUTING.md)
 
-## Cấu trúc
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-mobile-02569B?logo=flutter&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Language](https://img.shields.io/badge/language-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-7c3aed)
 
-```text
-backend/      FastAPI, xử lý ảnh, nhà cung cấp AI, giao diện web và kiểm thử
-mobile/       Mã nguồn Flutter, Android và iOS
+[English](#what-you-can-do) · [Tiếng Việt](#tiếng-việt)
+
+</div>
+
+## What you can do
+
+- **Search from a photo.** Detect an item with YOLO-World, then find visually similar products with Google Lens through SerpApi.
+- **Preview an outfit.** Send a clothing image and your photo to Cloudflare Workers AI to create a virtual try-on preview.
+- **Get outfit ideas.** Ask for styling suggestions based on an image, an occasion, and your preferences.
+- **Explore color traditions.** Generate a Vietnamese Can Chi / nạp âm palette locally from a birth date. Treat it as cultural inspiration, not a rule.
+- **Use web or mobile.** The FastAPI backend serves a responsive web app; the Flutter client targets Android and iOS.
+
+The project is designed to be self-hosted. It does not include a hosted demo or bundled provider credentials.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Photo] --> B[FastAPI backend]
+    B --> C[YOLO-World item detection]
+    C --> D[Google Lens search via SerpApi]
+    B --> E[Optional styling and try-on]
+    E --> F[Cloudflare Workers AI]
+    B --> G[Responsive web app]
+    B <--> H[Flutter app]
 ```
 
-## Chạy backend
+## Quick start
 
-Cần Python 3.12, pip và Internet cho lần tải mô hình đầu tiên. Trọng số YOLO và các thành phần mô hình sẽ được tải khi cần.
+### 1. Start the backend
+
+You need Python 3.12 and internet access for model and package downloads.
 
 ```powershell
 cd backend
@@ -29,7 +53,7 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Điền thông tin của bạn trong file `backend/.env`.
+Add provider keys to `backend/.env` when you want those features:
 
 ```dotenv
 SERPAPI_KEY=
@@ -37,54 +61,61 @@ CLOUDFLARE_API_TOKEN=
 CLOUDFLARE_ACCOUNT_ID=
 ```
 
-Cloudflare cần Workers AI API Token và Account ID. SerpApi phục vụ tìm sản phẩm bằng ảnh. Dịch vụ áp dụng hạn mức và chính sách thanh toán của từng nhà cung cấp. Tra bảng màu phong thủy chạy tại backend.
+Start the local server:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Trên macOS/Linux, thay đường dẫn Python trong môi trường ảo bằng `.venv/bin/python`.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On macOS or Linux, use `.venv/bin/python` instead of the Windows path.
 
-Mở web tại http://127.0.0.1:8000 . Khi dùng điện thoại qua Internet, mở tunnel HTTPS tới cổng 8000, ví dụ `ngrok http 8000`. Đặt `PUBLIC_BASE_URL` trong `.env` thành URL công khai nếu cần để dịch vụ tìm ảnh tải được ảnh tham chiếu. Giữ máy chủ và tunnel hoạt động trong lúc sử dụng.
+### 2. Use the mobile app (optional)
 
-## Chạy Flutter
-
-Cần Flutter có Dart tương thích `pubspec.yaml` (Dart >= 3.13.2).
+Install Flutter with the Dart version required by `mobile/pubspec.yaml`, then run:
 
 ```powershell
 cd mobile
 flutter pub get
-flutter run --dart-define=API_BASE_URL=https://YOUR-BACKEND-URL
+flutter run --dart-define=API_BASE_URL=http://YOUR-COMPUTER-IP:8000
 ```
 
-Cũng có thể nhập URL ở biểu tượng kết nối trong app. Android Emulator có thể dùng `http://10.0.2.2:8000`. Bản native iOS được build bằng macOS và Xcode. iPhone có thể dùng giao diện web qua Safari.
+For a physical phone outside your local network, expose only port 8000 through an HTTPS tunnel and use its URL. Keep the backend and tunnel running while the app is in use.
 
-## Kiểm thử
+## Provider setup and costs
 
-Trong thư mục backend, các bài kiểm thử dưới đây dùng dữ liệu giả lập cho nhà cung cấp.
+| Feature | Provider | Needed? | Notes |
+| --- | --- | --- | --- |
+| Item detection | YOLO-World | Yes | Runs on the backend; model weights are downloaded separately. |
+| Similar-item search | SerpApi / Google Lens | Optional | Search needs a SerpApi key and is subject to its current plan and limits. |
+| Styling and virtual try-on | Cloudflare Workers AI | Optional | Uses your own account, token, and applicable model limits. |
+| Color palette | Local backend code | No | No provider account or API key. |
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m unittest test_product_search test_search_api test_tryon_cloudflare test_style_advice -v
-node test_web_tryon.cjs
-node test_web_style.cjs
-```
+Provider terms, availability, pricing, and quotas can change. Review them before deploying for other people.
 
-Trong thư mục mobile.
+## Privacy & costs
 
-```powershell
-flutter analyze
-flutter test
-```
+- Keep real keys in `backend/.env`; the example file contains blank values.
+- User photos are processed by the backend. Styling and try-on requests are sent to Cloudflare only after the app asks for consent.
+- SerpApi must be able to fetch a public image URL for reverse image search. Configure `PUBLIC_BASE_URL` when your local server is behind a tunnel.
+- Uploaded photos and generated results are stored locally for the running app and are excluded from Git.
+- The color palette is calculated locally. Only a broad palette is used for AI styling; the full birth date is not sent to the provider.
+- Height and weight suggestions are styling references, not medical or body-shape assessments. Check each shop's size chart.
 
-## Cấu hình riêng tư
+## Contributing
 
-Khóa được đọc từ `.env` trên máy chủ. File mẫu để trống các giá trị, còn `.gitignore` loại cấu hình riêng, ảnh tải lên, kết quả ảnh, log, môi trường Python, trọng số mô hình và file build khỏi Git.
+Issues, small fixes, and thoughtful feature ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and open an issue before a large change so we can agree on the approach.
 
-Phần tư vấn gửi ảnh và số đo tới Cloudflare khi người dùng đồng ý. Ngày sinh đầy đủ được xử lý tại backend, AI chỉ nhận nhóm màu gợi ý. Kết quả phong thủy dùng làm cảm hứng phối màu. Size thực tế cần đối chiếu số đo và bảng size của sản phẩm.
+## Tiếng Việt
 
-## Tài liệu nhà cung cấp
+Visual Search + Stylist là ứng dụng hỗ trợ mua sắm từ ảnh: nhận diện món đồ, tìm sản phẩm tương tự, thử trang phục bằng AI và gợi ý phối đồ. Dự án gồm backend FastAPI và ứng dụng Flutter; bạn tự chạy trên máy của mình và dùng khóa API của riêng bạn.
 
-- [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)
-- [SerpApi Google Lens](https://serpapi.com/google-lens-api)
-- [Ultralytics YOLO-World](https://docs.ultralytics.com/models/yolo-world/)
+- **Tìm đồ từ ảnh:** YOLO-World phát hiện món đồ, SerpApi/Google Lens tìm kết quả tương tự.
+- **Thử đồ và tư vấn:** Cloudflare Workers AI xử lý khi bạn cấu hình tài khoản và đồng ý gửi ảnh.
+- **Bảng màu:** gợi ý màu theo Can Chi và nạp âm chạy ngay trên backend, chỉ nên xem là nguồn cảm hứng văn hóa.
+- **Bắt đầu:** xem [hướng dẫn chạy backend](#1-start-the-backend) và [ứng dụng Flutter](#2-use-the-mobile-app-optional).
+- **Riêng tư:** ảnh thử đồ và tư vấn được gửi đến Cloudflare sau khi có đồng ý; khóa API ở trong `backend/.env` và không đưa lên Git.
+
+---
+
+Made to make the jump from “where did they find that?” to “I found one” a little easier.
+
