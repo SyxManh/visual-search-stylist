@@ -41,6 +41,19 @@
         .price { color: #dc2626; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
         .buy-link { display: inline-block; background: #4f46e5; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; text-align: center; }
         .buy-link:hover { background: #4338ca; }
+        .save-product { background: #fff; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .save-product[aria-pressed="true"] { color: #be123c; border-color: #fda4af; background: #fff1f2; }
+        .shortlist { margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+        .shortlist-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .shortlist-actions { display: flex; gap: 8px; }
+        .shortlist-actions button { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 9px; cursor: pointer; color: #334155; font-size: 11px; font-weight: 600; }
+        .shortlist-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .shortlist-item { min-width: 0; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .shortlist-item a { color: #334155; font-size: 12px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+        .shortlist-item a:hover { color: #4f46e5; }
+        .shortlist-item span { display: block; color: #64748b; font-size: 11px; margin-top: 3px; }
+        .remove-saved { flex: 0 0 auto; background: #fff1f2; color: #be123c; border: 0; border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+        @media (max-width: 500px) { .shortlist-grid { grid-template-columns: 1fr; } }
 
         .history-section { margin-top: 30px; }
         .history-list { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px; }
@@ -140,6 +153,19 @@
                         Hãy bấm vào 1 món đồ ở cột bên trái để hiển thị link.
                     </p>
                 </div>
+                <section id="shortlistSection" class="shortlist hidden" aria-labelledby="shortlistTitle">
+                    <div class="shortlist-heading">
+                        <div>
+                            <strong id="shortlistTitle">🧺 Danh sách muốn mua <span id="shortlistCount">(0)</span></strong>
+                            <div style="font-size:11px;color:#64748b;margin-top:4px;">Chỉ lưu trên trình duyệt này.</div>
+                        </div>
+                        <div class="shortlist-actions">
+                            <button type="button" onclick="exportShortlist()">Tải Markdown</button>
+                            <button type="button" onclick="clearShortlist()">Xóa danh sách</button>
+                        </div>
+                    </div>
+                    <div id="shortlistContainer" class="shortlist-grid"></div>
+                </section>
             </div>
         </div>
 
@@ -230,7 +256,90 @@
             }
         }
 
-        window.addEventListener('DOMContentLoaded', loadHistoryUI);
+        window.addEventListener('DOMContentLoaded', () => { loadHistoryUI(); renderShortlist(); });
+
+        function getShortlist() {
+            try {
+                const value = JSON.parse(localStorage.getItem('visual_search_shortlist_v1') || '[]');
+                if (!Array.isArray(value)) return [];
+                return value.filter(item => item && typeof item.link === 'string' && safeUrl(item.link))
+                    .map(item => ({
+                        link: item.link,
+                        title: String(item.title || 'Sản phẩm đã lưu').slice(0, 300),
+                        price: String(item.price || 'Chưa có giá').slice(0, 100),
+                        source: String(item.source || '').slice(0, 100),
+                    })).slice(0, 100);
+            } catch { return []; }
+        }
+
+        function renderShortlist() {
+            const items = getShortlist();
+            const section = document.getElementById('shortlistSection');
+            const container = document.getElementById('shortlistContainer');
+            if (!section || !container) return;
+            section.classList.toggle('hidden', items.length === 0);
+            document.getElementById('shortlistCount').textContent = `(${items.length})`;
+            container.innerHTML = items.map(item => `
+                <div class="shortlist-item">
+                    <div style="min-width:0;">
+                        <a href="${safeUrl(item.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+                        <span>${escapeHtml(item.price)}${item.source ? ` · ${escapeHtml(item.source)}` : ''}</span>
+                    </div>
+                    <button type="button" class="remove-saved" data-product-link="${escapeHtml(item.link)}" aria-label="Xóa ${escapeHtml(item.title)} khỏi danh sách">Xóa</button>
+                </div>
+            `).join('');
+            container.querySelectorAll('.remove-saved').forEach(button => {
+                button.addEventListener('click', () => removeSavedProduct(button.dataset.productLink));
+            });
+        }
+
+        function toggleSavedProduct(link) {
+            const saved = getShortlist();
+            const index = saved.findIndex(item => item.link === link);
+            if (index >= 0) saved.splice(index, 1);
+            else {
+                const product = Object.values(memoryCache).flatMap(group => Object.values(group || {}).flat()).find(item => item.link === link);
+                if (!product || !safeUrl(product.link)) return;
+                saved.unshift({link: product.link, title: product.title, price: product.price, source: product.source});
+            }
+            try {
+                localStorage.setItem('visual_search_shortlist_v1', JSON.stringify(saved.slice(0, 100)));
+                renderProducts();
+                renderShortlist();
+            } catch { document.getElementById('searchMessage').textContent = 'Không lưu được danh sách. Hãy kiểm tra dung lượng lưu trữ của trình duyệt.'; }
+        }
+
+        function removeSavedProduct(link) {
+            try {
+                localStorage.setItem('visual_search_shortlist_v1', JSON.stringify(getShortlist().filter(item => item.link !== link)));
+                renderProducts();
+                renderShortlist();
+            } catch { document.getElementById('searchMessage').textContent = 'Không cập nhật được danh sách trong trình duyệt.'; }
+        }
+
+        function clearShortlist() {
+            if (!window.confirm('Xóa tất cả sản phẩm đã lưu trên trình duyệt này?')) return;
+            try {
+                localStorage.removeItem('visual_search_shortlist_v1');
+                renderProducts();
+                renderShortlist();
+            } catch { document.getElementById('searchMessage').textContent = 'Không xóa được danh sách trong trình duyệt.'; }
+        }
+
+        function exportShortlist() {
+            const items = getShortlist();
+            if (!items.length) return;
+            const markdown = ['# Danh sách sản phẩm muốn mua', '', ...items.flatMap(item => [
+                `- [${item.title.replace(/[\\[\\]]/g, '\\$&')}](${item.link})`,
+                `  - Giá tham khảo: ${item.price}${item.source ? ` · ${item.source}` : ''}`
+            ])].join('\n');
+            const url = URL.createObjectURL(new Blob([markdown], {type: 'text/markdown;charset=utf-8'}));
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = 'danh-sach-mua-sam.md';
+            anchor.click();
+            URL.revokeObjectURL(url);
+        }
 
         async function uploadAndDetect() {
             const fileInput = document.getElementById('fileInput');
@@ -380,6 +489,7 @@
                 return;
             }
 
+            const savedLinks = new Set(getShortlist().map(item => item.link));
             container.innerHTML = items.map(item => `
                 <div class="product-card">
                     <div>
@@ -389,10 +499,16 @@
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 8px;">
                         <span style="font-size: 10px; color: #94a3b8; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.source)}</span>
-                        <a href="${safeUrl(item.link)}" target="_blank" rel="noopener noreferrer" class="buy-link">Xem sản phẩm ↗</a>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <button type="button" class="save-product" data-product-link="${escapeHtml(item.link)}" aria-pressed="${savedLinks.has(item.link)}">${savedLinks.has(item.link) ? '♥ Đã lưu' : '♡ Lưu'}</button>
+                            <a href="${safeUrl(item.link)}" target="_blank" rel="noopener noreferrer" class="buy-link">Xem ↗</a>
+                        </div>
                     </div>
                 </div>
             `).join('');
+            container.querySelectorAll('.save-product').forEach(button => {
+                button.addEventListener('click', () => toggleSavedProduct(button.dataset.productLink));
+            });
         }
 
         function getHistory() {
@@ -469,3 +585,4 @@
     <script src="/static/js/style_advisor.js?v=160"></script>
 </body>
 </html>
+
