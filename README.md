@@ -20,6 +20,7 @@ An open-source shopping companion that turns a photo into similar product links,
 ## What you can do
 
 - **Search from a photo.** Detect an item with YOLO-World, then find visually similar products with Google Lens through SerpApi.
+- **Build a shopping shortlist.** Save products in this browser, reopen the list later, and export it as a Markdown file. The list stays on your device.
 - **Preview an outfit.** Send a clothing image and your photo to Cloudflare Workers AI to create a virtual try-on preview.
 - **Get outfit ideas.** Ask for styling suggestions based on an image, an occasion, and your preferences.
 - **Explore color traditions.** Generate a Vietnamese Can Chi / nạp âm palette locally from a birth date. Treat it as cultural inspiration, not a rule.
@@ -110,6 +111,7 @@ Issues, small fixes, and thoughtful feature ideas are welcome. Start with [CONTR
 Visual Search + Stylist là ứng dụng hỗ trợ mua sắm từ ảnh: nhận diện món đồ, tìm sản phẩm tương tự, thử trang phục bằng AI và gợi ý phối đồ. Dự án gồm backend FastAPI và ứng dụng Flutter; bạn tự chạy trên máy của mình và dùng khóa API của riêng bạn.
 
 - **Tìm đồ từ ảnh:** YOLO-World phát hiện món đồ, SerpApi/Google Lens tìm kết quả tương tự.
+- **Lưu danh sách mua sắm:** lưu sản phẩm trong trình duyệt này và tải danh sách Markdown; không đồng bộ lên máy chủ.
 - **Thử đồ và tư vấn:** Cloudflare Workers AI xử lý khi bạn cấu hình tài khoản và đồng ý gửi ảnh.
 - **Bảng màu:** gợi ý màu theo Can Chi và nạp âm chạy ngay trên backend, chỉ nên xem là nguồn cảm hứng văn hóa.
 - **Bắt đầu:** xem [hướng dẫn chạy backend](#1-start-the-backend) và [ứng dụng Flutter](#2-use-the-mobile-app-optional).
